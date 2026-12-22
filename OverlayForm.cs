@@ -456,6 +456,7 @@ public sealed class OverlayForm : Form
 
                         if (!_stopping)
                         {
+                            dibGraphics!.Flush();
                             Rectangle updateRect = needFullUpload
                                 ? new Rectangle(0, 0, currentWidth, currentHeight)
                                 : UnionNonEmpty(prevDirty, currDirty);
@@ -1003,14 +1004,13 @@ public sealed class OverlayForm : Form
         if (hwnd == IntPtr.Zero || memDc == IntPtr.Zero)
             return;
 
-        if (fullUpload)
-        {
-            Marshal.WriteInt32(ulwScratch, 0, x);
-            Marshal.WriteInt32(ulwScratch, 4, y);
-            Marshal.WriteInt32(ulwScratch, 8, width);
-            Marshal.WriteInt32(ulwScratch, 12, height);
-        }
-        else
+        // Always populate pptDst & psize: Windows DWM silently ignores prcDirty updates when psize is NULL.
+        Marshal.WriteInt32(ulwScratch, 0, x);
+        Marshal.WriteInt32(ulwScratch, 4, y);
+        Marshal.WriteInt32(ulwScratch, 8, width);
+        Marshal.WriteInt32(ulwScratch, 12, height);
+
+        if (!fullUpload)
         {
             Marshal.WriteInt32(ulwScratch, 32, dirtyRect.Left);
             Marshal.WriteInt32(ulwScratch, 36, dirtyRect.Top);
@@ -1022,8 +1022,8 @@ public sealed class OverlayForm : Form
         {
             cbSize = (uint)Marshal.SizeOf<NativeMethods.UPDATELAYEREDWINDOWINFO>(),
             hdcDst = IntPtr.Zero,
-            pptDst = fullUpload ? ulwScratch : IntPtr.Zero,
-            psize = fullUpload ? ulwScratch + 8 : IntPtr.Zero,
+            pptDst = ulwScratch,
+            psize = ulwScratch + 8,
             hdcSrc = memDc,
             pptSrc = ulwScratch + 16,
             crKey = 0,
