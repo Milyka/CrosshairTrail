@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <AssemblyName>CrosshairTrailConsole</AssemblyName>
+    <RootNamespace>CrosshairTrailOverlay</RootNamespace>
+    <Version>1.3.0</Version>
+    <Description>CS2 Mouse Trail Crosshair Overlay (.NET 8, Windows)</Description>
+  </PropertyGroup>
+
+</Project>
