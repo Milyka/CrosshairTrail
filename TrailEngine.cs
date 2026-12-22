@@ -21,29 +21,36 @@ public sealed class TrailEngine
 
     private int _head;
     private int _count;
-    private float _pendingDx;
-    private float _pendingDy;
+    private int _pendingDx;
+    private int _pendingDy;
+
+    /// <summary>
+    /// Optional ultra-low-overhead callback to wake an idle render loop on first mouse motion.
+    /// </summary>
+    public Action? MotionWakeCallback { get; set; }
+
+    public bool HasPendingMotion =>
+        Volatile.Read(ref _pendingDx) != 0 || Volatile.Read(ref _pendingDy) != 0;
 
     public void AddRawDelta(int dx, int dy)
     {
         if (dx == 0 && dy == 0)
             return;
 
-        lock (_lock)
-        {
-            _pendingDx += dx;
-            _pendingDy += dy;
-        }
+        // Lock-free accumulation so 1000-8000 Hz mouse packets never contend with the render thread
+        if (dx != 0) Interlocked.Add(ref _pendingDx, dx);
+        if (dy != 0) Interlocked.Add(ref _pendingDy, dy);
+        MotionWakeCallback?.Invoke();
     }
 
     public void Clear()
     {
+        Interlocked.Exchange(ref _pendingDx, 0);
+        Interlocked.Exchange(ref _pendingDy, 0);
         lock (_lock)
         {
             _head = 0;
             _count = 0;
-            _pendingDx = 0f;
-            _pendingDy = 0f;
         }
     }
 
@@ -69,16 +76,14 @@ public sealed class TrailEngine
             stretchFactorX = Math.Clamp(displayAspect / (4f / 3f), 1f, 2.5f);
         }
 
+        int dx = Interlocked.Exchange(ref _pendingDx, 0);
+        int dy = Interlocked.Exchange(ref _pendingDy, 0);
+
+        float moveX = dx * pxPerCount * stretchFactorX;
+        float moveY = dy * pxPerCount * settings.VerticalScale;
+
         lock (_lock)
         {
-            float dx = _pendingDx;
-            float dy = _pendingDy;
-            _pendingDx = 0f;
-            _pendingDy = 0f;
-
-            float moveX = dx * pxPerCount * stretchFactorX;
-            float moveY = dy * pxPerCount * settings.VerticalScale;
-
             if (moveX != 0f || moveY != 0f)
             {
                 if (_count == 0)

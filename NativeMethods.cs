@@ -71,6 +71,7 @@ internal static class NativeMethods
     public const uint CTRL_LOGOFF_EVENT = 5;
     public const uint CTRL_SHUTDOWN_EVENT = 6;
     public const int SW_HIDE = 0;
+    public const int SW_SHOWNOACTIVATE = 4;
 
     public delegate bool ConsoleCtrlDelegate(uint ctrlType);
 
@@ -162,6 +163,30 @@ internal static class NativeMethods
         }
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    public struct RECT
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct UPDATELAYEREDWINDOWINFO
+    {
+        public uint cbSize;
+        public IntPtr hdcDst;
+        public IntPtr pptDst;
+        public IntPtr psize;
+        public IntPtr hdcSrc;
+        public IntPtr pptSrc;
+        public uint crKey;
+        public IntPtr pblend;
+        public uint dwFlags;
+        public IntPtr prcDirty;
+    }
+
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
     public struct BLENDFUNCTION
     {
@@ -219,6 +244,11 @@ internal static class NativeMethods
         uint crKey,
         in BLENDFUNCTION pblend,
         uint dwFlags);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    public static extern bool UpdateLayeredWindowIndirect(
+        IntPtr hwnd,
+        in UPDATELAYEREDWINDOWINFO pULWInfo);
 
     [DllImport("user32.dll", SetLastError = true)]
     public static extern IntPtr GetDC(IntPtr hWnd);

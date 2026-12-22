@@ -136,36 +136,46 @@ public sealed class RawInputListener : NativeWindow, IDisposable
         if (_disposed || _rawBuffer == IntPtr.Zero)
             return;
 
-        uint size = 0;
-        if (NativeMethods.GetRawInputData(hRawInput, NativeMethods.RID_INPUT, IntPtr.Zero, ref size, HeaderSize) != 0
-            || size < HeaderSize)
-        {
-            return;
-        }
+        // Fast 1-syscall path: reusable buffer already fits standard mouse RAWINPUT (48 bytes on x64).
+        uint size = (uint)_rawBufferCapacity;
+        uint written = NativeMethods.GetRawInputData(
+            hRawInput, NativeMethods.RID_INPUT, _rawBuffer, ref size, HeaderSize);
 
-        if ((int)size > _rawBufferCapacity)
+        if (written == unchecked((uint)-1))
         {
+            // Rare fallback if a device sends a larger HID packet
+            size = 0;
+            if (NativeMethods.GetRawInputData(hRawInput, NativeMethods.RID_INPUT, IntPtr.Zero, ref size, HeaderSize) != 0
+                || size < RawInputSize)
+            {
+                return;
+            }
+
             IntPtr newBuffer = Marshal.AllocHGlobal((int)size);
             Marshal.FreeHGlobal(_rawBuffer);
             _rawBuffer = newBuffer;
             _rawBufferCapacity = (int)size;
+
+            written = NativeMethods.GetRawInputData(
+                hRawInput, NativeMethods.RID_INPUT, _rawBuffer, ref size, HeaderSize);
         }
 
-        if (NativeMethods.GetRawInputData(hRawInput, NativeMethods.RID_INPUT, _rawBuffer, ref size, HeaderSize) != size)
+        if (written < RawInputSize || written == unchecked((uint)-1))
             return;
 
-        var header = Marshal.PtrToStructure<NativeMethods.RAWINPUTHEADER>(_rawBuffer);
-        if (header.dwType != NativeMethods.RIM_TYPEMOUSE || size < RawInputSize)
+        // Direct unmanaged reads: zero Marshal.PtrToStructure overhead at 1000-8000 Hz polling.
+        int dwType = Marshal.ReadInt32(_rawBuffer, 0);
+        if (dwType != NativeMethods.RIM_TYPEMOUSE)
             return;
 
-        var raw = Marshal.PtrToStructure<NativeMethods.RAWINPUT>(_rawBuffer);
-
+        int mouseOffset = (int)HeaderSize;
+        ushort usFlags = unchecked((ushort)Marshal.ReadInt16(_rawBuffer, mouseOffset));
         // Ignore absolute positioning (e.g., RDP / drawing tablets)
-        if ((raw.mouse.usFlags & NativeMethods.MOUSE_MOVE_ABSOLUTE) != 0)
+        if ((usFlags & NativeMethods.MOUSE_MOVE_ABSOLUTE) != 0)
             return;
 
-        int dx = raw.mouse.lLastX;
-        int dy = raw.mouse.lLastY;
+        int dx = Marshal.ReadInt32(_rawBuffer, mouseOffset + 12);
+        int dy = Marshal.ReadInt32(_rawBuffer, mouseOffset + 16);
         if (dx != 0 || dy != 0)
         {
             MouseDeltaReceived?.Invoke(dx, dy);

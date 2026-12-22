@@ -297,7 +297,7 @@ public sealed class MainForm : Form
             TextRenderer.DrawText(g, "Crosshair Trail", UiTheme.FontBrand, new Point(52, 19), UiTheme.Ink);
 
             // Raycast badge-pro chip ({colors.surface-elevated}, {rounded.xs} 4px)
-            var badgeRect = new RectangleF(53, 40, 36, 17);
+            var badgeRect = new RectangleF(53, 40, 42, 17);
             using (var bPath = UiTheme.CreateRoundedRect(badgeRect, UiTheme.RadiusXs))
             using (var bFill = new SolidBrush(UiTheme.SurfaceElevated))
             using (var bBorder = new Pen(UiTheme.Hairline, 1f))
@@ -305,9 +305,9 @@ public sealed class MainForm : Form
                 g.FillPath(bFill, bPath);
                 g.DrawPath(bBorder, bPath);
             }
-            TextRenderer.DrawText(g, "v1.3", UiTheme.FontMonoSmall, Rectangle.Round(badgeRect), UiTheme.Mute,
+            TextRenderer.DrawText(g, "v1.3.1", UiTheme.FontMonoSmall, Rectangle.Round(badgeRect), UiTheme.Mute,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-            TextRenderer.DrawText(g, "CS2", UiTheme.FontCaption, new Point(95, 42), UiTheme.Ash);
+            TextRenderer.DrawText(g, "CS2", UiTheme.FontCaption, new Point(101, 42), UiTheme.Ash);
         };
         sidebar.Controls.Add(brandPanel);
 
